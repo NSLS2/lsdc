@@ -14,8 +14,8 @@ import numpy as np
 import requests
 from PyMca5.PyMcaGui.pymca.McaWindow import McaWindow, ScanWindow
 from PyMca5.PyMcaPhysics.xrf import Elements
-from qt_epics.QtEpicsPVEntry import QtEpicsPVEntry
-from qt_epics.QtEpicsPVLabel import QtEpicsPVLabel
+from gui.widgets.epics_pv_widgets import EpicsPVEntry as QtEpicsPVEntry
+from gui.widgets.epics_pv_widgets import EpicsPVLabel as QtEpicsPVLabel
 from qtpy import QtCore, QtGui, QtWidgets
 from qtpy.QtCore import QModelIndex, QRectF, Qt, QTimer, QMutex, QMutexLocker
 from qtpy.QtGui import QIntValidator

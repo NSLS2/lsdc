@@ -1,7 +1,7 @@
 import logging
 import typing
 
-from qt_epics.QtEpicsPVLabel import QtEpicsPVLabel
+from gui.widgets.epics_pv_widgets import EpicsPVLabel as QtEpicsPVLabel
 from qtpy import QtCore, QtWidgets, QtGui
 from qtpy.QtWidgets import QCheckBox
 from config_params import ON_MOUNT_OPTION
