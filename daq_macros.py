@@ -5,7 +5,7 @@ import daq_lib
 import daq_utils
 import db_lib
 from daq_utils import getBlConfig, setBlConfig
-from utils.bluesky import get_bluesky_metadata, get_sample_metadata
+from utils.bluesky import get_bluesky_metadata 
 from utils.command_execution import safe_to_run_in_parallel
 from utils.raster import get_raster_max_col, get_flattened_indices_of_max_col, determine_raster_shape
 import det_lib
@@ -363,7 +363,7 @@ def run_recovery_procedure(stop=True):
     daq_lib.set_field("program_state","Program Ready")
 
 def run_top_view_optimized(sample_id):
-    RE(topview_optimized(), sample_metadata=get_sample_metadata(sample_id))
+    RE(topview_optimized(), **get_bluesky_metadata(sample_id=sample_id))
 
 def run_on_mount_option(sample_id):
     option = OnMountAvailOptions(daq_utils.getBlConfig(ON_MOUNT_OPTION))
@@ -402,8 +402,7 @@ def run_loop_center_plan(sample_id):
           retries -= 1
         else:
           retries = 0
-    sample_metadata = get_sample_metadata(sample_id)
-    RE(loop_center_plan(), sample_metadata=sample_metadata)
+    RE(loop_center_plan(), **get_bluesky_metadata(sample_id=sample_id))
 
 def loop_center_plan():
     global sample_detection
