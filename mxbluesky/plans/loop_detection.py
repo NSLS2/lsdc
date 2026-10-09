@@ -1,6 +1,12 @@
+import os
+from pathlib import Path
 from typing import Dict
 from logging import getLogger
 
+import requests
+
+from config_params import CURRENT_CYCLE
+from mxbluesky.devices.auto_center import DEFAULT_JPEG_WRITE_PATH
 import numpy as np
 import bluesky.plan_stubs as bps
 import bluesky.plans as bp
@@ -14,6 +20,7 @@ from mxbluesky.plans.utils import mvr_with_retry, mv_with_retry
 logger = getLogger()
 
 def cleanup_two_click_low():
+    yield from bps.abs_set(two_click_low.jpeg_write_path, DEFAULT_JPEG_WRITE_PATH, wait=True)
     if daq_utils.beamline == "fmx":
         logger.info("Cleaning up two_click_low")
         yield from bps.abs_set(two_click_low.jpeg.file_write_mode, 2, wait=True)
@@ -43,10 +50,24 @@ def trigger_two_click():
                 yield from bp.count([two_click_low], 1)
                 
 @finalize_decorator(cleanup_two_click_low)
-def detect_loop(sample_detection: "Dict[str, float|int]"):
+def detect_loop(sample_detection: "Dict[str, float|int]", proposal_id):
+    jpeg_write_path = DEFAULT_JPEG_WRITE_PATH
+    if proposal_id:
+        try:
+            r = requests.get(f"{os.environ['NSLS2_API_URL']}/v1/proposal/{proposal_id}/directories")
+            r.raise_for_status()
+            proposal_dirs = r.json()['directories']
+            for dir in proposal_dirs:
+                if dir["cycle"] == CURRENT_CYCLE and dir["beamline"] == daq_utils.beamline.upper():
+                    jpeg_write_path = Path(dir["path"]) / Path("loop_images")
+                    jpeg_write_path.mkdir(exist_ok=True)
+        except Exception as e:
+            logger.exception("Exception in getting proposal data")
+    
     # face on attempt, most features, should work
     yield from bps.abs_set(two_click_low.cam_mode, "two_click", wait=True)
     logger.info("Starting loop centering")
+    yield from bps.mv(two_click_low.jpeg_write_path, str(jpeg_write_path))
     yield from trigger_two_click()
         
     loop_detector.filename.set(two_click_low.jpeg.full_file_name.get())

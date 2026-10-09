@@ -402,20 +402,25 @@ def run_loop_center_plan(sample_id):
           retries -= 1
         else:
           retries = 0
-    RE(loop_center_plan(), **get_bluesky_metadata(sample_id=sample_id))
+    bs_md = get_bluesky_metadata(sample_id=sample_id)
+    try:
+      proposal_id = bs_md["proposal"]["proposal_id"]
+    except Exception as e:
+      proposal_id = None
+    RE(loop_center_plan(proposal_id), **bs_md)
 
-def loop_center_plan():
+def loop_center_plan(proposal_id):
     global sample_detection
     if gov_robot.state.get() == 'M':
       bps.sleep(15)
     if gov_robot.state.get() == "SE":
       gov_status = gov_lib.setGovRobot(gov_robot, 'SA')
       if gov_status.success:
-        yield from detect_loop(sample_detection)
+        yield from detect_loop(sample_detection, proposal_id)
       else:
         print("could not transition to SA")
     else:
-      yield from detect_loop(sample_detection)
+      yield from detect_loop(sample_detection, proposal_id)
 
 def autoRasterLoop(currentRequest):
     global sample_detection, autoRasterFlag, max_col, face_on_max_coords, ortho_max_coords
