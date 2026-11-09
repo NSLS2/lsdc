@@ -334,6 +334,17 @@ class ControlMain(QtWidgets.QMainWindow):
         return None
 
     def eventFilter(self, obj, event):
+        if hasattr(self, "view") and obj is self.view.viewport():
+            if event.type() in (QtCore.QEvent.MouseButtonPress, QtCore.QEvent.MouseButtonRelease):
+                if event.button() == QtCore.Qt.RightButton:
+                    if event.type() == QtCore.QEvent.MouseButtonPress:
+                        position = self.pixmap_item.mapFromScene(
+                            self.view.mapToScene(event.pos())
+                        )
+                        if self.pixmap_item.contains(position):
+                            self.centerOnClick(float(position.x()), float(position.y()))
+                    event.accept()
+                    return True
         # Event filter to hide vector nodes when shift is held. This is to allow the user to see
         # the raster hidden by large vector nodes
         if event.type() == QtCore.QEvent.KeyPress and event.key() == QtCore.Qt.Key.Key_Shift:
@@ -1141,6 +1152,7 @@ class ControlMain(QtWidgets.QMainWindow):
         self.sceneHutchTop.addItem(self.pixmap_item_HutchTop)
 
         self.pixmap_item.mousePressEvent = self.pixelSelect
+        self.view.viewport().installEventFilter(self)
         try:
             if QtGui.QColor.isValidColor(getBlConfig("defaultOverlayColor")):
                 centerMarkBrush = QtGui.QBrush(
@@ -4110,10 +4122,12 @@ class ControlMain(QtWidgets.QMainWindow):
 
     '''
     def pixelSelect(self, event):
+        if event.button() != QtCore.Qt.LeftButton:
+            event.ignore()
+            return
         super(QtWidgets.QGraphicsPixmapItem, self.pixmap_item).mousePressEvent(event)
         x_click = float(event.pos().x())
         y_click = float(event.pos().y())
-        penGreen = QtGui.QPen(QtCore.Qt.green)
         penRed = QtGui.QPen(QtCore.Qt.red)
         '''
         For three click centering, this if statement checks the omega state of the motor.
@@ -4147,12 +4161,19 @@ class ControlMain(QtWidgets.QMainWindow):
             if len(self.click_positions) == 4:
                 self.drawInteractiveRasterCB()
             return
+        if not self.vidActionRasterExploreRadio.isChecked():
+            self.centerOnClick(x_click, y_click, three_click=self.threeClickCount > 0)
+
+        return
+
+    def centerOnClick(self, x_click, y_click, three_click=False):
+        """Center using camera coordinates without changing the selected video mode."""
         fov = self.getCurrentFOV()
         correctedC2C_x = self.getBeamCenterX() + (
             x_click - (self.centerMarker.x() + self.centerMarkerCharOffsetX)
         )
         correctedC2C_y = self.getBeamCenterY() + (
-        y_click - (self.centerMarker.y() + self.centerMarkerCharOffsetY)
+            y_click - (self.centerMarker.y() + self.centerMarkerCharOffsetY)
         )
 
         current_viewangle = daq_utils.mag1ViewAngle
@@ -4166,12 +4187,12 @@ class ControlMain(QtWidgets.QMainWindow):
         Three click centering will update self.threeClickSignal.emit(self.threeClickCount)
         
         '''
-        if self.threeClickCount > 0:  # 3-click centering
+        if three_click:  # 3-click centering
             self.threeClickCount = self.threeClickCount + 1
             #adding drawing for three click centering
             logger.info('Drawing 3 click line {} at x_value: {} and y_value {}'.format(self.threeClickCount, x_click, y_click))
             self.threeClickLines.append(
-                self.scene.addLine(x_click, 0, x_click, 512, penGreen)
+                self.scene.addLine(x_click, 0, x_click, 512, QtGui.QPen(QtCore.Qt.green))
             )
             comm_s = (
                 "center_on_click",
@@ -4194,9 +4215,8 @@ class ControlMain(QtWidgets.QMainWindow):
                     {"source": "screen", "maglevel": 0, "viewangle": current_viewangle},
                 ],
             )
-        if not self.vidActionRasterExploreRadio.isChecked():
-            self.send_to_server(*comm_s)
-        if self.threeClickCount == 4:
+        self.send_to_server(*comm_s)
+        if three_click and self.threeClickCount == 4:
             self.threeClickCount = 0
             self.processThreeClickCentering('0')
             self.click3Button.setStyleSheet("background-color: None")
