@@ -30,6 +30,7 @@ from config_params import (
     CRYOSTREAM_ONLINE,
     CURRENT_CYCLE,
     HUTCH_TIMER_DELAY,
+    IS_STAFF,
     MINIMUM_RASTER_SIZE,
     SAMPLE_CAM_SNAPSHOT_DELAY,
     SAMPLE_TIMER_DELAY,
@@ -1557,6 +1558,23 @@ class ControlMain(QtWidgets.QMainWindow):
         self.ringCurrentMessage = QtWidgets.QLabel(str(safe_get(self.ring_current, default=0)))
         beamAvailable = safe_get(self.beam_available, default=False)
 
+
+        gripper_open_label = QtWidgets.QLabel("Gripper Open:")
+        gripper_open_label.setFixedWidth(gripper_open_label.sizeHint().width())
+        self.gripper_open_value_label = QtEpicsPVLabel(
+            self.bl_devices.sample_env.gripper_open.pvname,
+            self,
+            40,
+            highlight_on_change=True
+        )
+        gripper_closed_label = QtWidgets.QLabel("Gripper Closed:")
+        gripper_closed_label.setFixedWidth(gripper_closed_label.sizeHint().width())
+        self.gripper_closed_value_label = QtEpicsPVLabel(
+            self.bl_devices.sample_env.gripper_closed.pvname,
+            self,
+            40,
+            highlight_on_change=True
+        )
         '''
         changing beam available label
 
@@ -1605,6 +1623,11 @@ class ControlMain(QtWidgets.QMainWindow):
         fileHBoxLayout.addWidget(self.sampleExposedLabel)
         fileHBoxLayout.addWidget(governorMessageLabel)
         fileHBoxLayout.addWidget(self.governorMessage.getEntry())
+        if IS_STAFF:
+            fileHBoxLayout2.addWidget(gripper_open_label)
+            fileHBoxLayout2.addWidget(self.gripper_open_value_label.getEntry())
+            fileHBoxLayout2.addWidget(gripper_closed_label)
+            fileHBoxLayout2.addWidget(self.gripper_closed_value_label.getEntry())
         fileHBoxLayout2.addWidget(self.lastFileLabel2)
         fileHBoxLayout2.addWidget(self.lastFileRBV2.getEntry())
         vBoxlayout.addLayout(fileHBoxLayout)
