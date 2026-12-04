@@ -1,3 +1,4 @@
+import shutil
 from qtpy.QtCore import QThread, Signal, QObject, QRunnable
 from qtpy import QtGui
 import os
@@ -264,12 +265,18 @@ class DataFetchRunnable(QRunnable):
 
 def run_summary_monitor(dir: str, basename:str , period=10, stop_evt=None):
     bn = BaseName(basename)
-    d = DataDirectory(dir, bn)
+    mx_dir = Path(dir).parent
+    prop_dir = mx_dir.parent
+    d = DataDirectory(mx_dir, bn)
     d.attach(FileObserver(bn))
 
     while True:
         if stop_evt and stop_evt.is_set():
             break
         d.check_directory()
+        src = prop_dir / f"{basename}.summary.txt"
+        dest = Path(dir) / f"{basename}.summary.txt"
+        if src.exists():
+            src.rename(dest)
         time.sleep(period)
 
