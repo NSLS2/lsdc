@@ -862,7 +862,7 @@ def runDozorThread(directory,
     else:
         raise Exception("seqNum seems to be non-standard (<0)")
 
-    comm_s = f"ssh -q {node} \"{os.environ['MXPROCESSINGSCRIPTSDIR']}dozor.sh {rasterReqID} {rowIndex}\""
+    comm_s = f"ssh -q {node} \"{os.environ['MXPROCESSINGSCRIPTSDIR']}dozor.sh {rasterReqID} {rowIndex} {rasterReqObj['directory']}\""
     logger.info(f"using the following command:   {comm_s}")
     os.system(comm_s)
     logger.info('checking for results on remote node: %s' % comm_s)
@@ -1344,7 +1344,8 @@ def runRasterScan(currentRequest,rasterType="", width=0, height=0, step_size=10,
   selected_params = params.get(rasterType, {"omega": omega_rel, "width": width, "height": height, "step_size": step_size})
 
   daq_lib.set_field("xrecRasterFlag", "100")
-  beamline_lib.mvrDescriptor("omega",omega_rel)
+  o = beamline_devices.goniometer.omega
+  o.move(o.position + omega_rel, wait=True)
   rasterReqID, collection_metadata = defineRectRaster(currentRequest, 
                                  selected_params["width"], 
                                  selected_params["height"], 
@@ -2886,7 +2887,6 @@ def set_beamsize(sizeV, sizeH):
   for index, key in enumerate(BEAMSIZE_OPTIONS.keys()):
     if BEAMSIZE_OPTIONS[key] == [sizeV, sizeH]:
       daq_lib.set_field("size_mode", index)
-  
 
   
 def vertRasterOn():
