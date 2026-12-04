@@ -121,6 +121,7 @@ class LoopDetector(Device):
 
         return response_status
 
+DEFAULT_JPEG_WRITE_PATH = f"/nsls2/data/{daq_utils.beamline}/legacy/topcam"
 
 class TwoClickLowMag(StandardProsilica):
     cv1 = Cpt(CVPlugin, "CV1:")
@@ -132,8 +133,9 @@ class TwoClickLowMag(StandardProsilica):
     jpeg = Cpt(
         JPEGPluginWithFileStore,
         "JPEG1:",
-        write_path_template=f"/nsls2/data/{daq_utils.beamline}/legacy/topcam",
+        write_path_template=DEFAULT_JPEG_WRITE_PATH,
     )
+    jpeg_write_path = Cpt(Signal, value=DEFAULT_JPEG_WRITE_PATH, kind="config")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -204,6 +206,7 @@ class TwoClickLowMag(StandardProsilica):
             )
 
     def stage(self, *args, **kwargs):
+        self.jpeg.write_path_template = self.jpeg_write_path.get()
         self._update_stage_sigs(*args, **kwargs)
         super().stage(*args, **kwargs)
 
