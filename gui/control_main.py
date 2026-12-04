@@ -684,6 +684,9 @@ class ControlMain(QtWidgets.QMainWindow):
         self.transmission_ledit.returnPressed.connect(self.setTransCB)
         if daq_utils.beamline == "fmx":
             self.transmission_ledit.textChanged.connect(self.calcLifetimeCB)
+            self.attenTypeLabel = QtWidgets.QLabel("AttenType:")
+            self.attenTypeLabel.setStyleSheet("color: #228B22;")
+            self.attenTypeValueLabel = QtWidgets.QLabel(getBlConfig("attenType"))
         setTransButton = QtWidgets.QPushButton("Set Trans")
         setTransButton.clicked.connect(self.setTransCB)
         self.beamsizeLabel = QtWidgets.QLabel("BeamSize:")
@@ -1915,6 +1918,11 @@ class ControlMain(QtWidgets.QMainWindow):
                      self.beamsizeComboBox,
                      label_width=col3_width)
         )
+
+        if daq_utils.beamline == "fmx":
+            col3.addLayout(
+                make_row(self.attenTypeLabel, self.attenTypeValueLabel, label_width=col3_width)
+            )
 
 
         col3.addStretch(1)
