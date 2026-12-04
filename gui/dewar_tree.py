@@ -751,7 +751,10 @@ class DewarTree(QtWidgets.QTreeView):
                 db_lib.deleteRequest(selectedSampleRequest["uid"])
                 for row in range(item.rowCount()):
                     child_item = item.child(row)
-                    db_lib.deleteRequest(str(child_item.data(32)))
+                    try:
+                        db_lib.deleteRequest(str(child_item.data(32)))
+                    except IndexError as e:
+                        logger.exception(f"Could not delete child request with ID: {str(child_item.data(32))}")
                 if selectedSampleRequest["request_obj"]["protocol"] in (
                     CollectionProtocols.RASTER,
                     CollectionProtocols.STEP_RASTER,
