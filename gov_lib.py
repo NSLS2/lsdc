@@ -8,6 +8,7 @@ from daq_utils import getBlConfig
 import logging
 logger = logging.getLogger(__name__)
 import time
+import math
 
 def set_with_retry(sig, value, *, timeout=None, retries=20, delay=0.5):
     for attempt in range(retries):
@@ -22,7 +23,36 @@ def set_with_retry(sig, value, *, timeout=None, retries=20, delay=0.5):
                 raise
             time.sleep(delay)
 
-    raise TimeoutError(f"{sig.name}: still busy after {retries} retries")
+    requested = float(value)
+    logger.warning(
+        "%s: set busy after %d retries; using put/get for %r",
+        sig.pvname, retries, requested,
+    )
+    try:
+        sig.put(
+            requested, wait=True, use_complete=True,
+            timeout=5.0, connection_timeout=5.0,
+        )
+        actual = sig.get(
+            use_monitor=False, timeout=5.0, connection_timeout=5.0,
+        )
+        if not math.isclose(actual, requested, rel_tol=0.0, abs_tol=1e-6):
+            raise RuntimeError(
+                f"{sig.pvname}: requested {requested!r}, "
+                f"but fresh read returned {actual!r}"
+            )
+    except Exception:
+        logger.exception(
+            "%s: put/get fallback failed for %r", sig.pvname, requested,
+        )
+        raise
+    logger.info(
+        "%s: fallback verified %r; readback %r",
+        sig.pvname, requested, actual,
+    )
+    status = StatusBase()
+    status.set_finished()
+    return status
 
 def set_detz_in(gov_robot, distance):
     set_with_retry(gov_robot.dev.dz.target_In, distance)
