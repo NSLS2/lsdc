@@ -6,6 +6,11 @@ import os
 import getpass
 import tempfile
 
+from qtpy import QtGui
+import requests
+
+import daq_utils
+
 logger = logging.getLogger()
 class bcolors:
     """Class to add colors to output text"""
@@ -90,6 +95,84 @@ def check_db():
     import db_lib
     return True
 
+
+def check_cam_roi(url, camera_name, width, height):
+    url = (url[:-5] + '.jpg') if url.endswith('.mjpg') else url
+    resp = requests.get(url=url, timeout=4)
+    remediation = ''
+    try:
+        resp.raise_for_status()
+        qimage = QtGui.QImage()
+        qimage.loadFromData(resp.content)
+    except Exception:
+        raise
+    if qimage.width() != width and qimage.height() != height:
+        remediation = f"Unexpected {camera_name} ROI. Found {qimage.width()}x{qimage.height()} expected {width}x{height}"
+    return remediation
+
+@healthcheck(
+    name='low mag ROI',
+    remediation='', # Dynamic ROI message
+    fatal=False
+)
+def check_low_mag_roi():
+    lowMagCamURL = daq_utils.getBlConfig("lowMagCamURL")
+    url = lowMagCamURL
+    try:
+        check_low_mag_roi.remediation = check_cam_roi(url, "Low mag", 640, 512)
+        return True if not check_low_mag_roi.remediation else False
+    except Exception as e:
+        check_low_mag_roi.remediation = f"Low mag camera exception: {e}"
+        check_low_mag_roi.fatal = True
+        return False
+    
+@healthcheck(
+    name='low mag zoom ROI',
+    remediation='', # Dynamic ROI message
+    fatal=False
+)
+def check_low_mag_zoom_roi():
+    lowMagZoomCamURL = daq_utils.getBlConfig("lowMagZoomCamURL")
+    url = lowMagZoomCamURL
+    try:
+        check_low_mag_zoom_roi.remediation = check_cam_roi(url, "Low mag zoom", 640, 512)
+        return True if not check_low_mag_zoom_roi.remediation else False
+    except Exception as e:
+        check_low_mag_zoom_roi.remediation = f"Low mag zoom camera exception: {e}"
+        check_low_mag_zoom_roi.fatal = True
+        return False
+
+@healthcheck(
+    name='high mag ROI',
+    remediation='', # Dynamic ROI message
+    fatal=False
+)
+def check_high_mag_roi():
+    highMagCamURL = daq_utils.getBlConfig("highMagCamURL")
+    url = highMagCamURL
+    try:
+        check_high_mag_roi.remediation = check_cam_roi(url, "high mag", 640, 512)
+        return True if not check_high_mag_roi.remediation else False
+    except Exception as e:
+        check_high_mag_roi.remediation = f"high mag camera exception: {e}"
+        check_high_mag_roi.fatal = True
+        return False
+
+@healthcheck(
+    name='high mag zoom ROI',
+    remediation='', # Dynamic ROI message
+    fatal=False
+)
+def check_high_mag_zoom_roi():
+    highMagZoomCamURL = daq_utils.getBlConfig("highMagZoomCamURL")
+    url = highMagZoomCamURL
+    try:
+        check_high_mag_zoom_roi.remediation = check_cam_roi(url, "high mag zoom", 640, 512)
+        return True if not check_high_mag_zoom_roi.remediation else False
+    except Exception as e:
+        check_high_mag_zoom_roi.remediation = f"high mag zoom camera exception: {e}"
+        check_high_mag_zoom_roi.fatal = True
+        return False
 
 def handle_fail(check):
     """Function to handle a failed check
@@ -194,7 +277,7 @@ def perform_checks():
     breadth first search. DAGs allow certain tests to be run only after passing
     specific tests. For example
     """
-    check_functions = [check_daq_utils, check_working_directory, check_db, check_env_variables]
+    check_functions = [check_daq_utils, check_working_directory, check_db, check_env_variables, check_low_mag_roi, check_low_mag_zoom_roi, check_high_mag_roi, check_high_mag_zoom_roi]
     run_checks(check_functions)
 
 
